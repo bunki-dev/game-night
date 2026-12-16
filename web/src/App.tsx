@@ -33,19 +33,22 @@ export default function App() {
 function Landing() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [waking, setWaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function host() {
     setBusy(true);
+    setWaking(false);
     setError(null);
     try {
-      const room = await createRoom();
+      const room = await createRoom(() => setWaking(true));
       sessionStorage.setItem(hostKey(room.code), room.host_token);
       location.hash = `#/tv/${room.code}`;
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+      setWaking(false);
     }
   }
 
@@ -65,8 +68,11 @@ function Landing() {
           <h2>On the TV or laptop</h2>
           <p>Open this page on the screen everyone can see.</p>
           <button data-nav className="start" onClick={host} disabled={busy}>
-            {busy ? "Setting up…" : "Host a game here"}
+            {waking ? "Waking the server up…" : busy ? "Setting up…" : "Host a game here"}
           </button>
+          {waking && (
+            <p>The free server sleeps when idle, so the first game can take about a minute. Hang tight.</p>
+          )}
         </section>
         <section className="landing-card">
           <h2>On your phone</h2>

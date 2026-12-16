@@ -52,10 +52,33 @@ export interface RoomState {
 
 export type Hello = { role: "host"; token: string } | { role: "player"; name?: string; token?: string };
 
-export async function createRoom(): Promise<{ code: string; host_token: string; game_master: string }> {
-  const res = await fetch("/api/rooms", { method: "POST" });
-  if (!res.ok) throw new Error("Couldn't start a game right now. Try again in a minute.");
-  return res.json();
+// The free-tier server sleeps when idle and can take about a minute to wake.
+// Retry room creation through the cold start instead of failing on the first
+// click, and tell the UI once it looks like a wake-up so it can say so.
+export async function createRoom(
+  onWaking: () => void = () => {},
+): Promise<{ code: string; host_token: string; game_master: string }> {
+  const deadline = Date.now() + 100_000;
+  let attempt = 0;
+  for (;;) {
+    attempt += 1;
+    try {
+      const res = await fetch("/api/rooms", {
+        method: "POST",
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.ok) return res.json();
+      if (res.status < 500) throw new Error("Couldn't start a game right now. Try again in a minute.");
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith("Couldn't start")) throw e;
+      // Network error / timeout / 5xx while the container wakes: keep trying.
+    }
+    if (Date.now() > deadline) {
+      throw new Error("The server didn't wake up. Reload the page and try again.");
+    }
+    onWaking();
+    await new Promise((r) => setTimeout(r, Math.min(1500 * attempt, 6000)));
+  }
 }
 
 const playerKey = (code: string) => `gamenight.player.${code}`;
