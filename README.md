@@ -71,7 +71,7 @@ It works with no API key using the offline game master. For the AI game master, 
 
 ### Deploy
 
-- **Render:** `render.yaml` is a ready blueprint. In Render, choose New > Blueprint, pick this repo, and add your API key. The free tier sleeps when idle, so the first visit takes a few seconds.
+- **Render:** `render.yaml` is a ready blueprint. In Render, choose New > Blueprint, pick this repo, and add your API key. The free tier sleeps when idle, so the first visit takes about a minute to wake; the landing page says so and retries room creation through the cold start.
 - **Anywhere else:** `docker build -t gamenight . && docker run -p 8000:8000 gamenight`
 
 ### On a Samsung TV
